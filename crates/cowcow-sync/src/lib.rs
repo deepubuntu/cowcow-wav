@@ -51,8 +51,12 @@ pub async fn sync_project(
     let samples = manifest::read_samples(project)?;
     let chunks = manifest::read_chunks(project)?;
     let chunks_by_sample = group_chunks(&chunks);
+    let chunks_by_id: HashMap<String, ChunkDescriptor> = chunks
+        .iter()
+        .map(|chunk| (chunk.chunk_id.clone(), chunk.clone()))
+        .collect();
     let synced = if options.resume {
-        read_verified_chunks(project)?
+        read_verified_chunks(project, destination, &chunks_by_id)?
     } else {
         HashSet::new()
     };
@@ -152,14 +156,25 @@ fn group_chunks(chunks: &[ChunkDescriptor]) -> HashMap<String, Vec<ChunkDescript
     map
 }
 
-fn read_verified_chunks(project: &Project) -> Result<HashSet<String>> {
-    Ok(
-        manifest::read_jsonl::<SyncState>(&manifest::sync_state_path(project))?
-            .into_iter()
-            .filter(|state| state.verified)
-            .map(|state| state.chunk_id)
-            .collect(),
-    )
+fn read_verified_chunks(
+    project: &Project,
+    destination: &Path,
+    chunks_by_id: &HashMap<String, ChunkDescriptor>,
+) -> Result<HashSet<String>> {
+    let destination = destination.display().to_string();
+    let mut verified_chunks = HashSet::new();
+    for state in manifest::read_jsonl::<SyncState>(&manifest::sync_state_path(project))? {
+        if !state.verified || state.destination != destination {
+            continue;
+        }
+        let Some(chunk) = chunks_by_id.get(&state.chunk_id) else {
+            continue;
+        };
+        if verify_remote_chunk(Path::new(&destination), chunk)? {
+            verified_chunks.insert(state.chunk_id);
+        }
+    }
+    Ok(verified_chunks)
 }
 
 fn put_chunk(project: &Project, destination: &Path, chunk: &ChunkDescriptor) -> Result<()> {
@@ -174,6 +189,9 @@ fn put_chunk(project: &Project, destination: &Path, chunk: &ChunkDescriptor) -> 
 
 fn verify_remote_chunk(destination: &Path, chunk: &ChunkDescriptor) -> Result<bool> {
     let dest = remote_chunk_path(destination, chunk);
+    if !dest.exists() {
+        return Ok(false);
+    }
     Ok(hash_file(&dest)? == chunk.hash)
 }
 

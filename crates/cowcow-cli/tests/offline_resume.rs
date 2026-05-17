@@ -91,6 +91,24 @@ async fn priority_sync_resumes_and_verifies_integrity() -> Result<()> {
             .exists());
     }
 
+    fs::remove_dir_all(&remote_dir)?;
+    let resync = cowcow_sync::sync_project(
+        &project,
+        &remote_dir,
+        SyncOptions {
+            classes: classes_from_csv("urgent,high,normal"),
+            resume: true,
+            fail_after_chunks: None,
+        },
+    )
+    .await?;
+    let uploadable_chunk_count = chunks
+        .iter()
+        .filter(|chunk| uploadable.contains(&chunk.sample_id))
+        .count();
+    assert_eq!(resync.uploaded_chunks, uploadable_chunk_count);
+    assert_eq!(resync.skipped_chunks, 0);
+
     cowcow_report::generate_reports(&project)?;
     assert!(project.reports_dir().join("dataset_card.json").exists());
     assert!(project.reports_dir().join("dataset_card.md").exists());
