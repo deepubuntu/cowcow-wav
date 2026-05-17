@@ -1,0 +1,16 @@
+[package]
+name = "cowcow-ingest"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "File ingest and modality detection for CowCow"
+
+[dependencies]
+anyhow.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+serde.workspace = true
+serde_json.workspace = true
+ulid.workspace = true
+walkdir.workspace = true

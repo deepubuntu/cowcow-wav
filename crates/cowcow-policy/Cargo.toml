@@ -1,0 +1,14 @@
+[package]
+name = "cowcow-policy"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Policy loading and upload decisions for CowCow"
+
+[dependencies]
+anyhow.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+serde.workspace = true
+toml.workspace = true

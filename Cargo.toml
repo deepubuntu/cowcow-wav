@@ -1,7 +1,14 @@
 [workspace]
 members = [
-    "cowcow_core",
-    "cowcow_cli",
+    "crates/cowcow-ai",
+    "crates/cowcow-cli",
+    "crates/cowcow-core",
+    "crates/cowcow-ingest",
+    "crates/cowcow-policy",
+    "crates/cowcow-priority",
+    "crates/cowcow-qc",
+    "crates/cowcow-report",
+    "crates/cowcow-sync",
 ]
 resolver = "2"
 
@@ -11,7 +18,7 @@ edition = "2021"
 authors = ["Thabhelo Duve"]
 license = "Apache-2.0"
 repository = "https://github.com/deepubuntu/cowcow"
-description = "Offline-first speech data collection toolkit for low-resource languages"
+description = "Priority data plane for physical AI"
 
 [workspace.dependencies]
 tokio = { version = "1.36", features = ["full"] }
@@ -22,18 +29,13 @@ tracing-subscriber = "0.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 clap = { version = "4.5", features = ["derive"] }
-cpal = "0.15"
 hound = "3.5"
-webrtc-vad = "0.1"
-sqlx = { version = "0.7", features = ["runtime-tokio", "sqlite", "json"] }
-tonic = "0.11"
-prost = "0.12"
-uuid = { version = "1.7", features = ["v4", "serde"] }
-dirs = "5.0"
+ulid = { version = "1.1", features = ["serde"] }
 indicatif = "0.17"
 toml = "0.8"
-reqwest = { version = "0.11", features = ["json", "multipart"] }
-serde_derive = "1.0"
-tokio-util = { version = "0.7", features = ["codec"] }
-rpassword = "7.3"
-chrono = { version = "0.4", features = ["serde"] } 
+chrono = { version = "0.4", features = ["serde"] }
+blake3 = "1.5"
+walkdir = "2.5"
+tempfile = "3.10"
+async-trait = "0.1"
+fs_extra = "1.3"

@@ -1,0 +1,28 @@
+[package]
+name = "cowcow-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "CowCow priority data plane command-line interface"
+
+[[bin]]
+name = "cowcow"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+cowcow-ingest = { path = "../cowcow-ingest" }
+cowcow-policy = { path = "../cowcow-policy" }
+cowcow-priority = { path = "../cowcow-priority" }
+cowcow-qc = { path = "../cowcow-qc" }
+cowcow-report = { path = "../cowcow-report" }
+cowcow-sync = { path = "../cowcow-sync" }
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

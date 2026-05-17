@@ -1,0 +1,18 @@
+[package]
+name = "cowcow-sync"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Priority-aware resumable local sync for CowCow"
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+cowcow-policy = { path = "../cowcow-policy" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "cowcow-priority"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Deterministic priority scoring for CowCow"
+
+[dependencies]
+anyhow.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+cowcow-policy = { path = "../cowcow-policy" }
+serde.workspace = true
+serde_json.workspace = true

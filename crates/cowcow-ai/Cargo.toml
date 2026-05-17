@@ -1,0 +1,14 @@
+[package]
+name = "cowcow-ai"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Local AI adapter traits for future CowCow scoring"
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+cowcow-core = { path = "../cowcow-core" }
+serde.workspace = true
