@@ -5,8 +5,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FIXTURES="$ROOT/examples/fixtures"
 
-rm -rf "$FIXTURES"
 mkdir -p "$FIXTURES/video" "$FIXTURES/lidar" "$FIXTURES/images" "$FIXTURES/telemetry" "$FIXTURES/private"
+find "$FIXTURES" -mindepth 1 ! -name README.md -delete 2>/dev/null || true
 
 # Distinct payloads so hashes differ and chunking can be exercised.
 printf 'COWCOW-FIXTURE-VIDEO-FRONT-ROUTINE-v1-%s' "$(date -u +%Y%m%d)" >"$FIXTURES/video/front_routine.mp4"
