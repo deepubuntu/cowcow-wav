@@ -34,8 +34,7 @@ pub fn run(project: &Project) -> Result<DoctorReport> {
     let samples = manifest::read_samples(project)?;
     let chunks = manifest::read_chunks(project)?;
     let qc = manifest::read_jsonl::<serde_json::Value>(&manifest::qc_path(project))?;
-    let priority =
-        manifest::read_jsonl::<serde_json::Value>(&manifest::priority_path(project))?;
+    let priority = manifest::read_jsonl::<serde_json::Value>(&manifest::priority_path(project))?;
     let sync_state =
         manifest::read_jsonl::<serde_json::Value>(&manifest::sync_state_path(project))?;
 

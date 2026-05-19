@@ -31,7 +31,10 @@ async fn fixtures_manifest_applies_tags_and_hold() -> Result<()> {
     let urgent = samples
         .iter()
         .any(|s| s.sync_class == SyncClass::Urgent && s.has_tag("safety"));
-    assert!(urgent, "near_miss fixture should produce urgent safety sample");
+    assert!(
+        urgent,
+        "near_miss fixture should produce urgent safety sample"
+    );
 
     let held = samples
         .iter()
@@ -51,12 +54,10 @@ async fn fixtures_manifest_applies_tags_and_hold() -> Result<()> {
     .await?;
 
     for sample in samples.iter().filter(|s| s.sync_class == SyncClass::Hold) {
-        assert!(
-            !remote_dir
-                .join("manifests")
-                .join(format!("{}.json", sample.sample_id))
-                .exists()
-        );
+        assert!(!remote_dir
+            .join("manifests")
+            .join(format!("{}.json", sample.sample_id))
+            .exists());
     }
 
     Ok(())

@@ -1,7 +1,7 @@
 pub mod audio;
 pub mod file_walker;
-pub mod image;
 pub mod fixture_manifest;
+pub mod image;
 pub mod mcap;
 pub mod modality;
 pub mod video;
@@ -43,10 +43,7 @@ pub fn ingest_path(project: &Project, input: &Path) -> Result<IngestResult> {
             result.skipped_duplicates += 1;
             continue;
         }
-        let rel_key = path
-            .strip_prefix(&input)
-            .unwrap_or(&path)
-            .to_path_buf();
+        let rel_key = path.strip_prefix(&input).unwrap_or(&path).to_path_buf();
         let mut sample = Sample {
             sample_id: format!("cowcow_sample_{}", ulid::Ulid::new()),
             project_id: project.config.project.name.clone(),
