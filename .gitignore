@@ -59,6 +59,8 @@ Thumbs.db
 test_output/
 *.tmp
 *.temp
+fleet-demo/
+remote/
 
 # Audio files (if any test files)
 *.wav

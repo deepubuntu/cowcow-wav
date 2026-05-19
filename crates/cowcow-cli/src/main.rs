@@ -28,6 +28,11 @@ enum Commands {
         #[arg(long, default_value = "64mb")]
         chunk_size: String,
     },
+    /// Check project layout and data health
+    Doctor {
+        #[arg(long)]
+        project: PathBuf,
+    },
     /// Run cheap local quality checks
     Qc {
         #[arg(long)]
@@ -91,6 +96,7 @@ async fn main() -> Result<()> {
             project,
             chunk_size,
         } => commands::chunk::run(&project, &chunk_size)?,
+        Commands::Doctor { project } => commands::doctor::run(&project)?,
         Commands::Qc { project } => commands::qc::run(&project)?,
         Commands::Score { project } => commands::score::run(&project)?,
         Commands::Sync {

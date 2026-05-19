@@ -1,4 +1,5 @@
 pub mod chunk;
+pub mod doctor;
 pub mod ingest;
 pub mod init;
 pub mod qc;

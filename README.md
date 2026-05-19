@@ -30,22 +30,65 @@ CowCow does not delete raw data automatically.
 
 CowCow is not a dashboard. It is not a data labeling tool. It is not another dataset manager.
 
-It also does not replace MCAP, Zenoh, ReductStore, rclone, restic, lakeFS, or NVIDIA Holoscan. Those projects already solve important problems. CowCow sits around the edge data flow as the local-first priority, provenance, and integrity layer.
+It also does not replace MCAP, Zenoh, ReductStore, rclone, restic, lakeFS, or NVIDIA Holoscan. CowCow sits around the edge data flow as the local-first priority, provenance, and integrity layer.
 
-## Quick Demo
+## Get Started
+
+### Prerequisites
+
+- [Rust](https://rustup.rs/) 1.70 or newer
+- Git
+
+### Build and test
 
 ```bash
+git clone https://github.com/deepubuntu/cowcow.git
+cd cowcow
+cargo test
+```
+
+The integration tests cover interrupted sync, deleted-remote resume, and the fixture pack pipeline.
+
+### Generate test fixtures
+
+CowCow ships a small multimodal fixture pack for local testing (synthetic payloads, not real sensor recordings):
+
+```bash
+./scripts/generate-fixtures.sh
+```
+
+See `examples/fixtures/README.md` for layout and roles (video, LiDAR-like `.bin`, images, telemetry, held/private sample).
+
+### Run the demo pipeline
+
+```bash
+rm -rf fleet-demo remote
+
 cargo run -p cowcow-cli -- init fleet-demo
-cargo run -p cowcow-cli -- ingest ./examples/dashcam-small --project fleet-demo
-cargo run -p cowcow-cli -- chunk --project fleet-demo --chunk-size 64mb
+cargo run -p cowcow-cli -- ingest ./examples/fixtures --project fleet-demo
+cargo run -p cowcow-cli -- chunk --project fleet-demo --chunk-size 64kb
 cargo run -p cowcow-cli -- qc --project fleet-demo
 cargo run -p cowcow-cli -- score --project fleet-demo
+cargo run -p cowcow-cli -- doctor --project fleet-demo
 cargo run -p cowcow-cli -- sync ./remote --project fleet-demo --resume --priority urgent,high,normal
 cargo run -p cowcow-cli -- verify --project fleet-demo
 cargo run -p cowcow-cli -- report --project fleet-demo
 ```
 
-The first useful demo is simple:
+Re-running ingest on the same files reports duplicates instead of silently doing nothing:
+
+```text
+Ingested 0 new sample(s), skipped 9 duplicate(s), scanned 9 file(s)
+```
+
+### Failure demo
+
+```bash
+rm -rf remote
+cargo run -p cowcow-cli -- simulate network-failure ./remote --project fleet-demo --after-chunks 1
+```
+
+The goal:
 
 ```text
 100GB in.
@@ -59,7 +102,20 @@ Manifest proves chain of custody.
 
 ## Commands
 
-`cowcow init <project_name>` creates a local project:
+| Command | Purpose |
+|---------|---------|
+| `init <project>` | Create project layout and `cowcow.yml` |
+| `ingest <path> --project <dir>` | Register files; reads `manifest.jsonl` in the ingest folder when present |
+| `chunk --project <dir> --chunk-size 64mb` | Fixed-size chunks + BLAKE3 hashes |
+| `qc --project <dir>` | Local quality checks (pass / warn / fail, never auto-delete) |
+| `score --project <dir>` | Rule-based priority + sync class |
+| `doctor --project <dir>` | Project health: samples, chunks, missing files |
+| `sync <dest> --project <dir> --resume --priority urgent,high,normal` | Priority filesystem sync |
+| `verify --project <dir>` | Local chunk + manifest integrity |
+| `report --project <dir>` | Dataset, sync, and integrity reports |
+| `simulate network-failure ...` | Interrupt sync, then resume |
+
+Project layout:
 
 ```text
 project/
@@ -69,62 +125,39 @@ project/
     chunks/
     manifests/
     queue/
-    state.sqlite
-  data/
-  metadata/
-  qc/
-  reports/
-  exports/
+  data/ metadata/ qc/ reports/ exports/
 ```
 
-`cowcow ingest <path> --project <project_dir>` walks files, detects a basic modality, computes a file hash, registers each file as a sample, and writes journal events.
+## Phase 1 status (current)
 
-`cowcow chunk --project <project_dir> --chunk-size 64mb` splits registered files into fixed-size chunks, hashes each chunk, stores chunks by hash, and deduplicates matching chunks.
+Phase 1 is the active release line: prove correctness under failure before optimizing for speed or AI.
 
-`cowcow qc --project <project_dir>` runs local checks. The MVP checks readability, metadata completeness, WAV duration when available, and placeholders for image/video checks.
+**Shipped:**
 
-`cowcow score --project <project_dir>` assigns a deterministic priority score and sync class: `urgent`, `high`, `normal`, `low`, or `hold`.
+- Rust workspace (`crates/cowcow-*`)
+- Multimodal ingest with hash deduplication
+- Fixture pack + `manifest.jsonl` metadata overlay
+- Fixed chunking, BLAKE3 verification
+- JSONL manifests, journal, sync state
+- Rule-based priority scoring and policy hold
+- Local filesystem sync with destination-aware resume
+- `doctor`, `verify`, reports
+- Integration tests
 
-`cowcow sync <destination> --project <project_dir> --resume --priority urgent,high,normal` copies chunks and manifests to a local filesystem destination in priority order. A sample is not marked synced until its chunks are verified.
+**Good for:** internal testing, demos, pilot scripts on edge laptops.
 
-`cowcow verify --project <project_dir>` recomputes chunk hashes and checks sample-to-chunk mappings.
+**Not yet production for fleets:** cloud object storage (S3), compression at scale, real sensor decode (ffprobe / MCAP), ops dashboards.
 
-`cowcow report --project <project_dir>` writes machine-readable and human-readable reports under `reports/`.
+## Planned next
 
-`cowcow simulate network-failure <destination> --project <project_dir>` intentionally interrupts a sync and resumes it.
-
-## Current MVP
-
-This version proves correctness under failure before trying to be fast or smart.
-
-Implemented now:
-
-- Rust workspace with focused crates
-- local project initialization
-- multimodal file ingest
-- BLAKE3 file and chunk hashing
-- fixed-size chunking
-- append-only JSONL manifests and journal
-- cheap local QC
-- rule-based priority scoring
-- policy-aware hold behavior
-- local filesystem sync
-- resumable chunk upload state
-- local verification
-- dataset, sync, and integrity reports
-- integration test for interrupted priority sync
-
-## Roadmap
-
-Phase 1 focuses on correctness: local ingest, fixed chunking, BLAKE3 hashing, JSONL manifests, local sync, resume, verify, and reports.
-
-Phase 2 adds S3-compatible sync, zstd compression, FastCDC chunking, MCAP import/export, Parquet metadata export, and WebDataset export.
-
-Phase 3 adds local AI triage adapters such as Ollama and ONNX. AI should rank and route data, not delete it by default.
-
-Phase 4 adds peer-to-peer and store-and-forward sync with LAN discovery and chunk repair.
-
-Phase 5 adds exports and reports for larger physical AI data factories, simulation gap analysis, scenario mining, and active data collection recommendations.
+| Priority | Item |
+|----------|------|
+| High | S3-compatible sync for real uploads |
+| Medium | zstd compression, FastCDC chunking |
+| Medium | MCAP import/export, Parquet metadata |
+| Later | Local AI adapters (Ollama, ONNX) for triage |
+| Later | P2P / store-and-forward sync |
+| Later | Factory-scale curation exports |
 
 ## Development
 
@@ -132,10 +165,6 @@ Phase 5 adds exports and reports for larger physical AI data factories, simulati
 cargo check
 cargo test
 cargo fmt
-```
-
-Run the focused resume test:
-
-```bash
 cargo test -p cowcow-cli --test offline_resume
+cargo test -p cowcow-cli --test fixtures_pipeline
 ```

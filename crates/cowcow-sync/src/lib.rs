@@ -47,6 +47,9 @@ pub async fn sync_project(
     options: SyncOptions,
 ) -> Result<SyncSummary> {
     std::fs::create_dir_all(destination)?;
+    if options.resume {
+        compact_sync_state(project, destination)?;
+    }
     let policy = Policy::from_project(project);
     let samples = manifest::read_samples(project)?;
     let chunks = manifest::read_chunks(project)?;
@@ -94,28 +97,24 @@ pub async fn sync_project(
             }
             put_chunk(project, destination, chunk)?;
             let verified = verify_remote_chunk(destination, chunk)?;
-            all_verified &= verified;
-            if verified {
-                manifest::append_jsonl(
-                    &manifest::sync_state_path(project),
-                    &SyncState {
-                        sample_id: sample.sample_id.clone(),
-                        chunk_id: chunk.chunk_id.clone(),
-                        destination: destination.display().to_string(),
-                        verified,
-                        uploaded_at: cowcow_core::time::now_rfc3339(),
-                    },
-                )?;
-                append_event(
-                    project,
-                    &new_event(
-                        &project.config.project.name,
-                        Some(sample.sample_id.clone()),
-                        "chunk_uploaded",
-                        json!({ "chunk_id": chunk.chunk_id, "destination": destination }),
-                    ),
-                )?;
+            if !verified {
+                anyhow::bail!(
+                    "upload verification failed for chunk {} at {}",
+                    chunk.chunk_id,
+                    destination.display()
+                );
             }
+            all_verified &= verified;
+            record_sync_state(project, destination, &sample.sample_id, chunk)?;
+            append_event(
+                project,
+                &new_event(
+                    &project.config.project.name,
+                    Some(sample.sample_id.clone()),
+                    "chunk_uploaded",
+                    json!({ "chunk_id": chunk.chunk_id, "destination": destination }),
+                ),
+            )?;
             uploaded_this_run += 1;
             summary.uploaded_chunks += 1;
         }
@@ -154,6 +153,53 @@ fn group_chunks(chunks: &[ChunkDescriptor]) -> HashMap<String, Vec<ChunkDescript
         chunks.sort_by_key(|chunk| chunk.offset);
     }
     map
+}
+
+fn compact_sync_state(project: &Project, destination: &Path) -> Result<()> {
+    let path = manifest::sync_state_path(project);
+    let destination_key = destination.display().to_string();
+    let mut kept = Vec::new();
+    let mut seen = HashSet::new();
+    for state in manifest::read_jsonl::<SyncState>(&path)? {
+        if !state.verified || state.destination != destination_key {
+            continue;
+        }
+        if seen.insert(state.chunk_id.clone()) {
+            kept.push(state);
+        }
+    }
+    manifest::write_jsonl(&path, &kept)?;
+    Ok(())
+}
+
+fn record_sync_state(
+    project: &Project,
+    destination: &Path,
+    sample_id: &str,
+    chunk: &ChunkDescriptor,
+) -> Result<()> {
+    let destination_key = destination.display().to_string();
+    let path = manifest::sync_state_path(project);
+    let already = manifest::read_jsonl::<SyncState>(&path)?
+        .into_iter()
+        .any(|state| {
+            state.verified
+                && state.destination == destination_key
+                && state.chunk_id == chunk.chunk_id
+        });
+    if already {
+        return Ok(());
+    }
+    manifest::append_jsonl(
+        &path,
+        &SyncState {
+            sample_id: sample_id.to_string(),
+            chunk_id: chunk.chunk_id.clone(),
+            destination: destination_key,
+            verified: true,
+            uploaded_at: cowcow_core::time::now_rfc3339(),
+        },
+    )
 }
 
 fn read_verified_chunks(

@@ -1,0 +1,9 @@
+{"file":"video/front_routine.mp4","device_id":"vehicle-01","sensor_id":"cam-front","tags":["routine"]}
+{"file":"video/rear_routine.mp4","device_id":"vehicle-01","sensor_id":"cam-rear","tags":["routine"]}
+{"file":"video/near_miss.mp4","device_id":"vehicle-01","sensor_id":"cam-front","tags":["safety","near_collision"]}
+{"file":"video/bulk_segment.mp4","device_id":"vehicle-01","sensor_id":"cam-front","tags":["routine"]}
+{"file":"lidar/scan_001.bin","device_id":"vehicle-01","sensor_id":"lidar-top","tags":["mapping"]}
+{"file":"lidar/scan_002.bin","device_id":"vehicle-01","sensor_id":"lidar-top","tags":["mapping"]}
+{"file":"images/inspection.jpg","device_id":"drone-02","sensor_id":"cam-down","tags":["inspection"]}
+{"file":"telemetry/imu.jsonl","device_id":"vehicle-01","sensor_id":"imu-0","tags":["telemetry"]}
+{"file":"private/consent_missing.raw","device_id":"vehicle-01","sensor_id":"mic-interior","privacy_status":"unsafe","consent_status":"missing"}

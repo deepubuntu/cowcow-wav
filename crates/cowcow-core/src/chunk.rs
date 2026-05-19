@@ -86,6 +86,9 @@ pub fn chunk_sample(
 
 pub fn chunk_all(project: &Project, chunk_size: usize) -> Result<Vec<ChunkDescriptor>> {
     let samples = manifest::read_samples(project)?;
+    if samples.is_empty() {
+        anyhow::bail!("no samples found; run ingest before chunk");
+    }
     let mut existing = manifest::read_chunks(project)?;
     let mut seen: HashSet<(String, u64)> = existing
         .iter()

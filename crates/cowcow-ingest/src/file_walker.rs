@@ -10,10 +10,20 @@ pub fn collect_files(path: &Path) -> Result<Vec<PathBuf>> {
     }
     for entry in WalkDir::new(path).follow_links(false) {
         let entry = entry?;
-        if entry.file_type().is_file() {
+        if entry.file_type().is_file() && should_ingest(entry.path()) {
             files.push(entry.path().to_path_buf());
         }
     }
     files.sort();
     Ok(files)
+}
+
+fn should_ingest(path: &Path) -> bool {
+    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+        return false;
+    };
+    !matches!(
+        name,
+        "manifest.jsonl" | "README.md" | "readme.txt" | ".gitkeep"
+    )
 }
